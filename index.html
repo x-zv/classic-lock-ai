@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lock AI - Chat</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      border-bottom: 1px solid #222;
+      background: #0a0a0a;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 1.5em;
+      font-weight: 300;
+      letter-spacing: 2px;
+      color: #fff;
+    }
+
+    .header-icons {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .mode-indicator {
+      font-size: 0.8em;
+      color: #888;
+      margin-right: 10px;
+    }
+
+    .mode-indicator.expert {
+      color: #7ae5b3;
+    }
+
+    .mode-indicator.pro {
+      color: #4a9eff;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 2px solid #333;
+      background: transparent;
+      color: #888;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1em;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: #555;
+      color: #ccc;
+    }
+
+    .icon-btn.pro-manage {
+      border-color: #7ae5b3;
+      color: #7ae5b3;
+      display: none;
+      font-weight: bold;
+    }
+
+    .icon-btn.pro-manage.show {
+      display: flex;
+    }
+
+    .icon-btn.pro-manage:hover {
+      border-color: #9ef5cc;
+      color: #9ef5cc;
+      background: rgba(122, 229, 179, 0.1);
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 30px 50px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .welcome-section {
+      text-align: center;
+      padding: 40px 0;
+    }
+
+    .welcome-section h1 {
+      font-size: 2.5em;
+      font-weight: 300;
+      margin-bottom: 15px;
+      color: #fff;
+      letter-spacing: 1px;
+    }
+
+    .welcome-section p {
+      font-size: 1.1em;
+      color: #888;
+    }
+
+    .message {
+      display: flex;
+      margin-bottom: 15px;
+      animation: slideIn 0.25s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .message.ai {
+      justify-content: flex-start;
+    }
+
+    .message-content {
+      max-width: 70%;
+      padding: 15px 20px;
+      border-radius: 8px;
+      line-height: 1.6;
+      font-size: 0.95em;
+      word-break: break-word;
+    }
+
+    .message.user .message-content {
+      background: rgba(45, 109, 79, 0.2);
+      border: 1px solid rgba(45, 109, 79, 0.5);
+      color: #b9e7ca;
+    }
+
+    .message.ai .message-content {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid #333;
+      color: #d3d3d3;
+    }
+
+    .message.ai.error .message-content {
+      background: rgba(204, 51, 51, 0.08);
+      border: 1px solid rgba(204, 51, 51, 0.3);
+      color: #ff9a9a;
+    }
+
+    .message.ai.success .message-content {
+      background: rgba(45, 109, 79, 0.15);
+      border: 1px solid rgba(45, 109, 79, 0.6);
+      color: #b9e7ca;
+    }
+
+    .term-tag {
+      display: inline-block;
+      background: rgba(45, 109, 79, 0.2);
+      border: 1px solid rgba(45, 109, 79, 0.5);
+      color: #a8d5ba;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    .teach-link {
+      color: #a8d5ba;
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: 500;
+      background: transparent;
+      border: none;
+      padding: 0;
+      font: inherit;
+      display: inline;
+    }
+
+    .teach-link:hover {
+      color: #d0f6dd;
+    }
+
+    .input-section {
+      padding: 20px 50px 30px;
+      border-top: 1px solid #222;
+      background: #0a0a0a;
+      position: sticky;
+      bottom: 0;
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 15px;
+      max-width: 100%;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1em;
+      background: transparent;
+      border: 2px solid #333;
+      border-radius: 8px;
+      color: #e0e0e0;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #666;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #555;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    .send-btn {
+      width: 45px;
+      height: 50px;
+      background: transparent;
+      border: 2px solid #333;
+      color: #666;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3em;
+      transition: all 0.2s ease;
+    }
+
+    .send-btn:hover {
+      border-color: #555;
+      color: #888;
+    }
+
+    .send-btn:active {
+      transform: scale(0.96);
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-title {
+      font-size: 1.8em;
+      font-weight: 300;
+      margin-bottom: 30px;
+      text-align: center;
+      color: #fff;
+      letter-spacing: 1px;
+    }
+
+    .modal-input {
+      margin-bottom: 20px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .modal-btn {
+      padding: 12px 30px;
+      border: 2px solid #333;
+      background: transparent;
+      color: #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: all 0.2s ease;
+      font-weight: 500;
+    }
+
+    .modal-btn.save {
+      border-color: #2d6d4f;
+      color: #a8d5ba;
+    }
+
+    .modal-btn.save:hover {
+      background: rgba(45, 109, 79, 0.2);
+      border-color: #3d8d6f;
+    }
+
+    .modal-btn:hover {
+      border-color: #555;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .terms-list {
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .term-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 15px;
+      border-bottom: 1px solid #222;
+      transition: background 0.2s ease;
+    }
+
+    .term-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .term-item:last-child {
+      border-bottom: none;
+    }
+
+    .term-name {
+      color: #d3d3d3;
+      font-weight: 500;
+    }
+
+    .term-delete-btn {
+      padding: 5px 12px;
+      border: 1px solid #c33;
+      background: transparent;
+      color: #c33;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85em;
+      transition: all 0.2s ease;
+    }
+
+    .term-delete-btn:hover {
+      background: rgba(204, 51, 51, 0.15);
+      border-color: #e55;
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 30px;
+      color: #888;
+      font-size: 0.95em;
+    }
+
+    .warning-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(2px);
+    }
+
+    .warning-modal.show {
+      display: flex;
+    }
+
+    .warning-content {
+      background: #1a1a1a;
+      border: 2px solid #7ae5b3;
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .warning-title {
+      font-size: 1.5em;
+      font-weight: 300;
+      margin-bottom: 20px;
+      color: #7ae5b3;
+      letter-spacing: 1px;
+    }
+
+    .warning-message {
+      font-size: 1em;
+      color: #d3d3d3;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+      header {
+        padding: 15px 25px;
+      }
+
+      .chat-container {
+        padding: 20px 25px;
+      }
+
+      .input-section {
+        padding: 15px 25px 20px;
+      }
+
+      .message-content {
+        max-width: 90%;
+      }
+
+      .modal-content {
+        padding: 30px 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      header {
+        padding: 12px 15px;
+      }
+
+      .logo {
+        font-size: 1.2em;
+      }
+
+      .chat-container {
+        padding: 15px;
+      }
+
+      .input-section {
+        padding: 12px 15px 15px;
+      }
+
+      .message-content {
+        max-width: 95%;
+        font-size: 0.9em;
+        padding: 12px 15px;
+      }
+
+      .welcome-section h1 {
+        font-size: 1.8em;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #444;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">lock AI</div>
+    <div class="header-icons">
+      <span class="mode-indicator" id="modeIndicator">Normal</span>
+      <button class="icon-btn pro-manage" id="proManageBtn" title="Manage Terms">L</button>
+      <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <div class="chat-container" id="chatContainer">
+    <div class="welcome-section">
+      <h1>How can I help?</h1>
+      <p>Ask about any AI term or concept</p>
+    </div>
+  </div>
+
+  <div class="input-section">
+    <div class="input-wrapper">
+      <input id="searchInput" type="text" placeholder="Enter a term..." />
+      <button class="send-btn" type="button" onclick="sendMessage()">→</button>
+    </div>
+  </div>
+
+  <div class="modal" id="passwordModal">
+    <div class="modal-content">
+      <div class="modal-title">Expert Access</div>
+      <input
+        id="passwordInput"
+        type="password"
+        class="modal-input"
+        placeholder="Password"
+        autocomplete="off"
+      />
+      <div class="modal-buttons">
+        <button class="modal-btn save" type="button" onclick="verifyPassword()">Enter</button>
+        <button class="modal-btn" type="button" onclick="closePasswordModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="teachModal">
+    <div class="modal-content">
+      <div class="modal-title">teach me</div>
+      <input
+        id="newWord"
+        type="text"
+        class="modal-input"
+        placeholder="word"
+      />
+      <textarea
+        id="newDefinition"
+        class="modal-input"
+        placeholder="Enter the definition..."
+      ></textarea>
+      <div class="modal-buttons">
+        <button class="modal-btn save" type="button" onclick="saveTerm()">Save</button>
+        <button class="modal-btn" type="button" onclick="closeTeachModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="proPasswordModal">
+    <div class="modal-content">
+      <div class="modal-title">Pro Access</div>
+      <input
+        id="proPasswordInput"
+        type="password"
+        class="modal-input"
+        placeholder="Password"
+        autocomplete="off"
+      />
+      <div class="modal-buttons">
+        <button class="modal-btn save" type="button" onclick="verifyProPassword()">Enter</button>
+        <button class="modal-btn" type="button" onclick="closeProPasswordModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="proModal">
+    <div class="modal-content">
+      <div class="modal-title">Pro Mode - Manage Terms</div>
+      <div class="terms-list" id="termsList">
+        <div class="empty-message">No custom terms yet</div>
+      </div>
+      <div class="modal-buttons">
+        <button class="modal-btn" type="button" onclick="closeProModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="warning-modal" id="warningModal">
+    <div class="warning-content">
+      <div class="warning-title">⚠️ Expert Mode</div>
+      <div class="warning-message">
+        expert 모드에 진입하셨습니다<br>
+        expert 모드는 개발자에게 승인된 목적으로 사용되어야합니다
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASSWORD = "unknown";
+    const PRO_PASSWORD = "unknownlock";
+
+    const defaultTerms = {
+      AI: "AI is a short form of artificial intelligence. Artificial Intelligence is a computer system that learns patterns from data and makes decisions automatically. Instead of being explicitly programmed, AI improves by analyzing examples and recognizing patterns to solve problems. Common examples include Netflix recommendations, spam filters, and voice assistants—all working by detecting patterns in data.",
+      Algorithm: "Algorithm is a step-by-step procedure to solve a problem or perform a computation.",
+      "Deep Learning": "Deep Learning is a machine learning technique that uses artificial neural networks stacked in multiple layers. It automatically learns patterns from large amounts of data.",
+      Backpropagation: "Backpropagation is an algorithm that calculates gradients by propagating errors backward through a neural network to update weights.",
+      Batch: "Batch is a subset of data used in one iteration of model training.",
+      Bias: "Bias is a parameter that shifts the output of a neuron; also refers to systematic errors in model predictions.",
+      Classification: "Classification is a supervised learning task that assigns data to predefined categories or classes.",
+      CNN: "CNN is a neural network architecture specialized for processing image data using convolutional layers.",
+      Clustering: "Clustering is an unsupervised learning technique that groups similar data points together without predefined labels.",
+      Dataset: "Dataset is a collection of data samples used to train, validate, or test machine learning models.",
+      "Decision Tree": "Decision Tree is a tree-structured algorithm that makes decisions by recursively splitting data based on feature values.",
+      Embedding: "Embedding is a representation of words, images, or other data as vectors in a continuous space.",
+      Epoch: "Epoch is one complete pass through the entire training dataset during model training.",
+      Feature: "Feature is an individual measurable property or characteristic of the data used by the model for learning.",
+      "Fine-tuning": "Fine-tuning is adapting a pre-trained model to a specific task by training it on task-specific data with a low learning rate.",
+      GAN: "GAN (Generative Adversarial Network) is a neural network architecture with a generator and discriminator that learn adversarially to create realistic synthetic data.",
+      Gradient: "Gradient is the slope of a loss function; used to update model weights during optimization.",
+      "Gradient Descent": "Gradient Descent is an optimization algorithm that iteratively reduces loss by moving in the direction of steepest descent.",
+      Hallucination: "Hallucination is when an AI generates plausible-sounding but factually incorrect information.",
+      Hyperparameter: "Hyperparameter is a parameter set before training begins that controls the learning process (e.g., learning rate, batch size).",
+      Inference: "Inference is the process of using a trained model to make predictions on new, unseen data.",
+      Input: "Input is data fed into a neural network or machine learning model.",
+      Kernel: "Kernel is a small matrix or filter used in convolutional layers to scan and extract features from images.",
+      Label: "Label is the correct answer or target value associated with training data in supervised learning.",
+      "Loss Function": "Loss Function is a mathematical function that measures the difference between predicted and actual values.",
+      LSTM: "LSTM (Long Short-Term Memory) is a type of recurrent neural network designed to learn long-term dependencies in sequential data.",
+      "Machine Learning": "Machine Learning is a branch of AI focused on creating algorithms that learn patterns from data without explicit programming.",
+      Model: "Model is a mathematical representation of learned patterns that can make predictions on new data.",
+      "Neural Network": "Neural Network is a computational structure inspired by biological neurons, consisting of interconnected layers of nodes.",
+      Optimization: "Optimization is the process of adjusting model parameters to minimize loss and improve performance.",
+      Overfitting: "Overfitting occurs when a model learns the training data too well, including its noise, and performs poorly on new data.",
+      Regression: "Regression is a supervised learning task that predicts continuous numerical values.",
+      RNN: "RNN (Recurrent Neural Network) is a neural network architecture designed to process sequential data by maintaining hidden states.",
+      Training: "Training is the process of feeding data to a model and adjusting its parameters to learn patterns."
+    };
+
+    let isExpertMode = false;
+    let isProMode = false;
+    let allTerms = {};
+
+    function init() {
+      loadTermsFromStorage();
+      setupEventListeners();
+      updateModeIndicator();
+    }
+
+    function loadTermsFromStorage() {
+      allTerms = { ...defaultTerms };
+
+      const saved = localStorage.getItem("aiTerms");
+      if (!saved) return;
+
+      try {
+        const customTerms = JSON.parse(saved);
+        if (customTerms && typeof customTerms === "object") {
+          allTerms = { ...allTerms, ...customTerms };
+        }
+      } catch (error) {
+        console.error("Failed to load saved terms:", error);
+      }
+    }
+
+    function saveTermsToStorage() {
+      const customTerms = {};
+      for (const term in allTerms) {
+        if (!Object.prototype.hasOwnProperty.call(defaultTerms, term)) {
+          customTerms[term] = allTerms[term];
+        }
+      }
+      localStorage.setItem("aiTerms", JSON.stringify(customTerms));
+    }
+
+    function setupEventListeners() {
+      document.getElementById("searchInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          sendMessage();
+        }
+      });
+
+      document.getElementById("settingsBtn").addEventListener("click", openSettingsModal);
+      document.getElementById("proManageBtn").addEventListener("click", openProModal);
+
+      document.getElementById("passwordInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          verifyPassword();
+        }
+      });
+
+      document.getElementById("proPasswordInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          verifyProPassword();
+        }
+      });
+
+      document.getElementById("newWord").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("newDefinition").focus();
+        }
+      });
+
+      document.getElementById("newDefinition").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          saveTerm();
+        }
+      });
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("searchInput").value.trim();
+      if (!input) return;
+
+      addUserMessage(input);
+      document.getElementById("searchInput").value = "";
+
+      const matchedKey = findTerm(input);
+
+      if (matchedKey) {
+        setTimeout(() => {
+          addAIMessage(allTerms[matchedKey], "success");
+        }, 250);
+        return;
+      }
+
+      if (isExpertMode) {
+        setTimeout(() => {
+          addUnknownTermMessage(input);
+        }, 250);
+      } else {
+        setTimeout(() => {
+          addAIMessage(`I don't have information about "${input}". Please enter Expert Mode to teach me this term.`, "error");
+        }, 250);
+      }
+    }
+
+    function addUserMessage(text) {
+      appendMessage("user", text);
+    }
+
+    function addAIMessage(text, type = "normal") {
+      appendMessage("ai", text, type);
+    }
+
+    function addUnknownTermMessage(term) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "message-content";
+      wrapper.style.whiteSpace = "normal";
+
+      const textNode = document.createTextNode(`I don't have information about "${term}". `);
+
+      const teachBtn = document.createElement("button");
+      teachBtn.type = "button";
+      teachBtn.className = "teach-link";
+      teachBtn.textContent = "Teach me this term";
+      teachBtn.addEventListener("click", () => openTeachModal(term));
+
+      const tag = document.createElement("span");
+      tag.className = "term-tag";
+      tag.textContent = term;
+
+      wrapper.appendChild(textNode);
+      wrapper.appendChild(teachBtn);
+      wrapper.appendChild(tag);
+
+      const msg = document.createElement("div");
+      msg.className = "message ai error";
+      msg.appendChild(wrapper);
+
+      const chatContainer = document.getElementById("chatContainer");
+      chatContainer.appendChild(msg);
+      scrollToBottom();
+    }
+
+    function appendMessage(role, text, type = "normal") {
+      const message = document.createElement("div");
+      message.className = `message ${role} ${type}`;
+
+      const content = document.createElement("div");
+      content.className = "message-content";
+      content.textContent = text;
+
+      message.appendChild(content);
+      document.getElementById("chatContainer").appendChild(message);
+      scrollToBottom();
+    }
+
+    function findTerm(input) {
+      const normalizedInput = input.trim();
+
+      if (!normalizedInput) return null;
+
+      if (Object.prototype.hasOwnProperty.call(allTerms, normalizedInput)) {
+        return normalizedInput;
+      }
+
+      const lower = normalizedInput.toLowerCase();
+
+      for (const term in allTerms) {
+        if (term.toLowerCase() === lower) {
+          return term;
+        }
+      }
+
+      return null;
+    }
+
+    function openSettingsModal() {
+      if (isProMode) {
+        isProMode = false;
+        updateModeIndicator();
+        addAIMessage("Exited Pro Mode", "success");
+        return;
+      }
+
+      if (isExpertMode) {
+        const modal = document.getElementById("proPasswordModal");
+        modal.classList.add("show");
+        setTimeout(() => document.getElementById("proPasswordInput").focus(), 100);
+        return;
+      }
+
+      const modal = document.getElementById("passwordModal");
+      modal.classList.add("show");
+      setTimeout(() => document.getElementById("passwordInput").focus(), 100);
+    }
+
+    function verifyPassword() {
+      const input = document.getElementById("passwordInput").value;
+      if (input === PASSWORD) {
+        isExpertMode = true;
+        updateModeIndicator();
+        closePasswordModal();
+        showWarningModal();
+        addAIMessage("✅ Welcome to Expert Mode", "success");
+      } else {
+        document.getElementById("passwordInput").value = "";
+        alert("❌ Wrong password");
+      }
+    }
+
+    function showWarningModal() {
+      const warningModal = document.getElementById("warningModal");
+      warningModal.classList.add("show");
+      
+      setTimeout(() => {
+        warningModal.classList.remove("show");
+      }, 3000);
+    }
+
+    function updateModeIndicator() {
+      const indicator = document.getElementById("modeIndicator");
+      const proManageBtn = document.getElementById("proManageBtn");
+      
+      if (isProMode) {
+        indicator.textContent = "Pro";
+        indicator.classList.remove("expert");
+        indicator.classList.add("pro");
+        proManageBtn.classList.add("show");
+      } else if (isExpertMode) {
+        indicator.textContent = "Expert";
+        indicator.classList.add("expert");
+        indicator.classList.remove("pro");
+        proManageBtn.classList.remove("show");
+      } else {
+        indicator.textContent = "Normal";
+        indicator.classList.remove("expert", "pro");
+        proManageBtn.classList.remove("show");
+      }
+    }
+
+    function closePasswordModal() {
+      const modal = document.getElementById("passwordModal");
+      modal.classList.remove("show");
+      document.getElementById("passwordInput").value = "";
+    }
+
+    function openTeachModal(word = "") {
+      if (!isExpertMode) {
+        addAIMessage("Please enter Expert Mode first.", "error");
+        return;
+      }
+
+      document.getElementById("newWord").value = word;
+      document.getElementById("newDefinition").value = "";
+
+      const modal = document.getElementById("teachModal");
+      modal.classList.add("show");
+
+      setTimeout(() => {
+        if (!word) {
+          document.getElementById("newWord").focus();
+        } else {
+          document.getElementById("newDefinition").focus();
+        }
+      }, 100);
+    }
+
+    function closeTeachModal() {
+      const modal = document.getElementById("teachModal");
+      modal.classList.remove("show");
+      document.getElementById("newWord").value = "";
+      document.getElementById("newDefinition").value = "";
+    }
+
+    function saveTerm() {
+      const rawWord = document.getElementById("newWord").value.trim();
+      const rawDefinition = document.getElementById("newDefinition").value.trim();
+
+      if (!rawWord || !rawDefinition) {
+        alert("Please fill in both word and definition");
+        return;
+      }
+
+      const word = rawWord.trim();
+      const definition = rawDefinition.trim();
+
+      const existingTerm = Object.keys(allTerms).find(
+        (key) => key.toLowerCase() === word.toLowerCase()
+      );
+
+      if (existingTerm) {
+        allTerms[existingTerm] = definition;
+      } else {
+        allTerms[word] = definition;
+      }
+
+      saveTermsToStorage();
+      closeTeachModal();
+
+      const displayWord = existingTerm || word;
+      addAIMessage(`✅ "${displayWord}" has been saved to memory.`, "success");
+    }
+
+    function scrollToBottom() {
+      const chatContainer = document.getElementById("chatContainer");
+      requestAnimationFrame(() => {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      });
+    }
+
+    function openProPasswordModal() {
+      const modal = document.getElementById("proPasswordModal");
+      modal.classList.add("show");
+      setTimeout(() => document.getElementById("proPasswordInput").focus(), 100);
+    }
+
+    function closeProPasswordModal() {
+      const modal = document.getElementById("proPasswordModal");
+      modal.classList.remove("show");
+      document.getElementById("proPasswordInput").value = "";
+    }
+
+    function verifyProPassword() {
+      const input = document.getElementById("proPasswordInput").value;
+      if (input === PRO_PASSWORD) {
+        isProMode = true;
+        updateModeIndicator();
+        closeProPasswordModal();
+        addAIMessage("✅ Welcome to Pro Mode", "success");
+      } else {
+        document.getElementById("proPasswordInput").value = "";
+        alert("❌ Wrong password");
+      }
+    }
+
+    function openProModal() {
+      loadTermsToModal();
+      const modal = document.getElementById("proModal");
+      modal.classList.add("show");
+    }
+
+    function closeProModal() {
+      const modal = document.getElementById("proModal");
+      modal.classList.remove("show");
+    }
+
+    function loadTermsToModal() {
+      const termsList = document.getElementById("termsList");
+      termsList.innerHTML = "";
+
+      const customTerms = {};
+      for (const term in allTerms) {
+        if (!Object.prototype.hasOwnProperty.call(defaultTerms, term)) {
+          customTerms[term] = allTerms[term];
+        }
+      }
+
+      if (Object.keys(customTerms).length === 0) {
+        termsList.innerHTML = '<div class="empty-message">No custom terms yet</div>';
+        return;
+      }
+
+      for (const term in customTerms) {
+        const termItem = document.createElement("div");
+        termItem.className = "term-item";
+
+        const termName = document.createElement("span");
+        termName.className = "term-name";
+        termName.textContent = term;
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "term-delete-btn";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", () => {
+          if (confirm(`Delete "${term}"?`)) {
+            deleteTerm(term);
+            loadTermsToModal();
+          }
+        });
+
+        termItem.appendChild(termName);
+        termItem.appendChild(deleteBtn);
+        termsList.appendChild(termItem);
+      }
+    }
+
+    function deleteTerm(term) {
+      delete allTerms[term];
+      saveTermsToStorage();
+    }
+
+    window.addEventListener("click", (event) => {
+      if (event.target === document.getElementById("passwordModal")) {
+        closePasswordModal();
+      }
+      if (event.target === document.getElementById("teachModal")) {
+        closeTeachModal();
+      }
+      if (event.target === document.getElementById("proPasswordModal")) {
+        closeProPasswordModal();
+      }
+      if (event.target === document.getElementById("proModal")) {
+        closeProModal();
+      }
+      if (event.target === document.getElementById("warningModal")) {
+        document.getElementById("warningModal").classList.remove("show");
+      }
+    });
+
+    window.onload = init;
+  </script>
+</body>
+</html>
